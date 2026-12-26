@@ -144,11 +144,7 @@ These notebooks hold the **other models that were trained and evaluated on the s
 
 The trained models are already included in `03_Models`, so you do not need to retrain anything.
 
-1. **Clone or download the repository**
-   ```bash
-   git clone https://github.com/Ashwinpranav/ErythroAI.git
-   cd ErythroAI
-   ```
+1. **Download or clone the repository**, then open the project folder.
 
 2. **Create a virtual environment** (recommended)
    ```bash
