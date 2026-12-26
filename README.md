@@ -75,7 +75,7 @@ The hybrid matches SVM's sensitivity (fewest missed anemia cases) while cutting 
 ## Project Structure
 
 ```
-Anemia_Early_Detection/
+ErythroAI/
 |
 |-- 01_Datasets/               # Raw and preprocessed CSV files
 |   |-- anemia_dataset.csv
@@ -146,8 +146,8 @@ The trained models are already included in `03_Models`, so you do not need to re
 
 1. **Clone or download the repository**
    ```bash
-   git clone https://github.com/<your-username>/<repo-name>.git
-   cd <repo-name>
+   git clone https://github.com/Ashwinpranav/ErythroAI.git
+   cd ErythroAI
    ```
 
 2. **Create a virtual environment** (recommended)
