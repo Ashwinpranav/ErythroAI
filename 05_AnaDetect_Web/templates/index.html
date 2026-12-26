@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════════════════════════════════════════════════ HERO -->
+<section class="hero">
+
+  <!-- Decorative blood-cell background -->
+  <div class="hero-bg" aria-hidden="true">
+    <svg class="hero-cells" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice">
+      <!-- Large cells -->
+      <ellipse cx="80"  cy="90"  rx="52" ry="46" fill="none" stroke="#dbeafe" stroke-width="3"/>
+      <ellipse cx="80"  cy="90"  rx="28" ry="24" fill="none" stroke="#dbeafe" stroke-width="1.5"/>
+      <ellipse cx="820" cy="430" rx="60" ry="52" fill="none" stroke="#fee2e2" stroke-width="3"/>
+      <ellipse cx="820" cy="430" rx="32" ry="28" fill="none" stroke="#fee2e2" stroke-width="1.5"/>
+      <ellipse cx="750" cy="80"  rx="44" ry="38" fill="none" stroke="#dbeafe" stroke-width="2.5"/>
+      <ellipse cx="750" cy="80"  rx="22" ry="19" fill="none" stroke="#dbeafe" stroke-width="1.5"/>
+      <!-- Medium cells -->
+      <ellipse cx="160" cy="400" rx="36" ry="31" fill="none" stroke="#dbeafe" stroke-width="2"/>
+      <ellipse cx="160" cy="400" rx="18" ry="15" fill="none" stroke="#dbeafe" stroke-width="1.2"/>
+      <ellipse cx="530" cy="460" rx="40" ry="34" fill="none" stroke="#fee2e2" stroke-width="2"/>
+      <ellipse cx="530" cy="460" rx="20" ry="17" fill="none" stroke="#fee2e2" stroke-width="1.2"/>
+      <ellipse cx="640" cy="200" rx="34" ry="29" fill="none" stroke="#dbeafe" stroke-width="2"/>
+      <ellipse cx="640" cy="200" rx="17" ry="14" fill="none" stroke="#dbeafe" stroke-width="1.2"/>
+      <!-- Small cells -->
+      <ellipse cx="300" cy="50"  rx="24" ry="20" fill="none" stroke="#dbeafe" stroke-width="1.5"/>
+      <ellipse cx="300" cy="50"  rx="11" ry="9"  fill="none" stroke="#dbeafe" stroke-width="1"/>
+      <ellipse cx="870" cy="220" rx="28" ry="23" fill="none" stroke="#fee2e2" stroke-width="1.5"/>
+      <ellipse cx="870" cy="220" rx="13" ry="11" fill="none" stroke="#fee2e2" stroke-width="1"/>
+      <ellipse cx="420" cy="20"  rx="20" ry="17" fill="none" stroke="#dbeafe" stroke-width="1.5"/>
+      <!-- Dots -->
+      <circle cx="200" cy="220" r="4" fill="#dbeafe"/>
+      <circle cx="680" cy="350" r="5" fill="#fee2e2"/>
+      <circle cx="450" cy="300" r="3" fill="#dbeafe"/>
+      <circle cx="100" cy="280" r="3.5" fill="#fee2e2"/>
+      <circle cx="820" cy="140" r="4" fill="#dbeafe"/>
+    </svg>
+  </div>
+
+  <div class="hero-container">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      AI-Powered · Explainable ML · CBC Blood Parameters
+    </div>
+
+    <h1 class="hero-title">
+      AI - Based Early Anemia<br>
+      <em>Detection System</em>
+    </h1>
+
+    <p class="hero-subtitle">
+    A smart tool that analyses your CBC blood parameters to detect anemia early.
+    </p>
+
+    <div class="hero-actions">
+      <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-lg">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L9 9.414V13a1 1 0 102 0V9.414l1.293 1.293a1 1 0 001.414-1.414z" clip-rule="evenodd"/></svg>
+        Start Risk Assessment
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ WHY THIS SYSTEM -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Our Approach</div>
+      <h2 class="section-title">Why This System?</h2>
+      <p class="section-desc">Built to make anemia screening smarter, clearer, and accessible to everyone.</p>
+    </div>
+
+    <div class="feature-cards">
+      <div class="feature-card">
+        <div class="feature-icon feature-icon-blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <h3>AI-Powered Detection</h3>
+        <p>Uses a multi-model AI system that combines two different algorithms to cross-check each other. This makes the final result more reliable than using a single model alone.</p>
+        <div class="feature-tag">Hybrid Stacking Model</div>
+      </div>
+
+      <div class="feature-card feature-card-accent">
+        <div class="feature-icon feature-icon-red">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <h3>Catches Cases Early</h3>
+        <p>The system is designed to be sensitive - meaning it flags patients who may be at risk even before their condition becomes obvious. Early detection leads to better outcomes.</p>
+        <div class="feature-tag feature-tag-red">Catches 9 in 10 Cases</div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon feature-icon-blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+        </div>
+        <h3>Transparent Results</h3>
+        <p>Every prediction comes with a clear explanation of which blood parameters influenced the result and why. You always know the reasoning behind the answer - not just a yes or no.</p>
+        <div class="feature-tag">Explained Predictions</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════════════════════════════════════════ HOW IT WORKS -->
+<section class="section section-light">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Process</div>
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-desc">Four simple steps from blood parameters to an explained prediction.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+          </svg>
+        </div>
+        <h4>Enter Blood Parameters</h4>
+        <p>Input Gender, Age, RBC, PCV, MCV, MCH, MCHC — or upload a CSV/Excel file for automatic form fill.</p>
+      </div>
+
+      <div class="step-arrow">→</div>
+
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+          </svg>
+        </div>
+        <h4>Models Analyse Data</h4>
+        <p>Random Forest and SVM independently evaluate the CBC parameters, each generating a probability estimate.</p>
+      </div>
+
+      <div class="step-arrow">→</div>
+
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+          </svg>
+        </div>
+        <h4>Hybrid Model Predicts</h4>
+        <p>The Logistic Regression meta-learner combines both base model probabilities to produce the final stacking prediction.</p>
+      </div>
+
+      <div class="step-arrow">→</div>
+
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-icon step-icon-red">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <h4>Prediction &amp; Explanation</h4>
+        <p>See the result (Anemic / Non-Anemic), probability, risk level, and a SHAP breakdown explaining which features drove the decision.</p>
+      </div>
+    </div>
+
+    <div class="section-cta">
+      <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-lg">
+        Try It Now →
+      </a>
+    </div>
+  </div>
+</section>
+
+
+{% endblock %}

@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}ML Models{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="page-header-inner">
+      <div class="page-tag">Model Architecture</div>
+      <h1 class="page-title">Hybrid Stacking Ensemble</h1>
+      <p class="page-desc">
+        Two base models trained independently using 5-fold Stratified K-Fold Out-of-Fold cross-validation.
+        Their probability outputs train a Logistic Regression meta-learner.
+        Evaluated on a held-out 20% test set (195 patients).
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="container models-container">
+
+  <!-- Pipeline diagram -->
+  <div class="pipeline-diagram">
+    <div class="pd-node pd-node-input">
+      <div class="pd-icon">📋</div>
+      <div class="pd-label">Input</div>
+      <div class="pd-sub">7 CBC Features</div>
+    </div>
+    <div class="pd-arrow">→</div>
+    <div class="pd-split">
+      <div class="pd-node pd-node-rf">
+        <div class="pd-icon">🌲</div>
+        <div class="pd-label">Random Forest</div>
+        <div class="pd-sub">rf_prob</div>
+      </div>
+      <div class="pd-node pd-node-svm">
+        <div class="pd-icon">📐</div>
+        <div class="pd-label">SVM (RBF)</div>
+        <div class="pd-sub">svm_prob</div>
+      </div>
+    </div>
+    <div class="pd-arrow">→</div>
+    <div class="pd-node pd-node-meta">
+      <div class="pd-icon">⚡</div>
+      <div class="pd-label">Meta-LR</div>
+      <div class="pd-sub">[rf_prob, svm_prob]</div>
+    </div>
+    <div class="pd-arrow">→</div>
+    <div class="pd-node pd-node-result">
+      <div class="pd-icon">🩺</div>
+      <div class="pd-label">Prediction</div>
+      <div class="pd-sub">thresh = 0.45</div>
+    </div>
+  </div>
+
+  <!-- Model cards -->
+  <div class="model-cards">
+
+    <div class="model-card">
+      <div class="model-card-tag tag-blue">BASE MODEL 1</div>
+      <h3 class="model-card-name">🌲 Random Forest</h3>
+      <div class="model-card-acc">92.31<span>%</span></div>
+      <div class="model-card-acc-lbl">Test accuracy · Threshold 0.50</div>
+
+      <div class="model-metrics">
+        <div class="metric"><span class="metric-val">0.9040</span><span class="metric-lbl">Sensitivity</span></div>
+        <div class="metric"><span class="metric-val">0.9571</span><span class="metric-lbl">Specificity</span></div>
+        <div class="metric"><span class="metric-val">0.9506</span><span class="metric-lbl">AUC-ROC</span></div>
+        <div class="metric"><span class="metric-val text-red">FN = 12</span><span class="metric-lbl">Missed patients</span></div>
+      </div>
+
+      <div class="model-card-cm">
+        <table class="cm-table">
+          <tr><td></td><th>Pred Normal</th><th>Pred Anemic</th></tr>
+          <tr><th>Actual Normal</th><td class="cm-tn">TN = 67</td><td class="cm-fp">FP = 3</td></tr>
+          <tr><th>Actual Anemic</th><td class="cm-fn">FN = 12</td><td class="cm-tp">TP = 113</td></tr>
+        </table>
+      </div>
+
+      <p class="model-card-desc">
+        Conservative model. High specificity (0.957) — rarely raises false alarms.
+        Misses 12 borderline cases. Meta-weight: <strong>3.7248</strong>.
+        Parameters: n_estimators=200, max_depth=10, no scaling.
+      </p>
+    </div>
+
+    <div class="model-card">
+      <div class="model-card-tag tag-amber">BASE MODEL 2</div>
+      <h3 class="model-card-name">📐 SVM · RBF Kernel</h3>
+      <div class="model-card-acc">90.26<span>%</span></div>
+      <div class="model-card-acc-lbl">Test accuracy · Threshold 0.45</div>
+
+      <div class="model-metrics">
+        <div class="metric"><span class="metric-val">0.9280</span><span class="metric-lbl">Sensitivity</span></div>
+        <div class="metric"><span class="metric-val">0.8571</span><span class="metric-lbl">Specificity</span></div>
+        <div class="metric"><span class="metric-val">0.9486</span><span class="metric-lbl">AUC-ROC</span></div>
+        <div class="metric"><span class="metric-val text-amber">FN = 9</span><span class="metric-lbl">Missed patients</span></div>
+      </div>
+
+      <div class="model-card-cm">
+        <table class="cm-table">
+          <tr><td></td><th>Pred Normal</th><th>Pred Anemic</th></tr>
+          <tr><th>Actual Normal</th><td class="cm-tn">TN = 60</td><td class="cm-fp">FP = 10</td></tr>
+          <tr><th>Actual Anemic</th><td class="cm-fn">FN = 9</td><td class="cm-tp">TP = 116</td></tr>
+        </table>
+      </div>
+
+      <p class="model-card-desc">
+        Liberal model. High sensitivity (0.928) — catches more cases but 10 false alarms.
+        Meta-weight: <strong>2.6226</strong>.
+        Parameters: C=1.0, gamma='scale', RBF kernel, StandardScaler.
+      </p>
+    </div>
+
+    <div class="model-card model-card-featured">
+      <div class="model-card-tag tag-red">FINAL MODEL ★</div>
+      <h3 class="model-card-name">⚡ Hybrid RF + SVM → LR</h3>
+      <div class="model-card-acc model-card-acc-red">91.28<span>%</span></div>
+      <div class="model-card-acc-lbl">Test accuracy · Threshold 0.45</div>
+
+      <div class="model-metrics">
+        <div class="metric"><span class="metric-val text-red">0.9280</span><span class="metric-lbl">Sensitivity</span></div>
+        <div class="metric"><span class="metric-val text-red">0.8857</span><span class="metric-lbl">Specificity</span></div>
+        <div class="metric"><span class="metric-val text-red">0.9509</span><span class="metric-lbl">AUC-ROC (best)</span></div>
+        <div class="metric"><span class="metric-val text-green">FN = 9</span><span class="metric-lbl">Missed patients</span></div>
+      </div>
+
+      <div class="model-card-cm">
+        <table class="cm-table">
+          <tr><td></td><th>Pred Normal</th><th>Pred Anemic</th></tr>
+          <tr><th>Actual Normal</th><td class="cm-tn">TN = 62</td><td class="cm-fp">FP = 8</td></tr>
+          <tr><th>Actual Anemic</th><td class="cm-fn">FN = 9</td><td class="cm-tp">TP = 116</td></tr>
+        </table>
+      </div>
+
+      <p class="model-card-desc">
+        Combines RF precision with SVM recall. Youden's J = <strong>0.8137</strong> (best).
+        Intercept = −3.0347. RF errors (conservative) and SVM errors (liberal) are
+        complementary — the meta-LR learns to balance both.
+      </p>
+    </div>
+  </div>
+
+  <!-- Complementarity explanation -->
+  <div class="why-hybrid">
+    <div class="why-hybrid-header">
+      <h3>Why the Hybrid Outperforms Both Base Models</h3>
+    </div>
+    <div class="why-hybrid-content">
+      <div class="why-item">
+        <div class="why-num">RF vs Hybrid</div>
+        <p>RF is conservative — FP=3, FN=12. It misses 12 borderline positives.
+        Hybrid keeps RF's low false alarms (FP rises only from 3→8)
+        but catches 3 more anemic patients (FN drops 12→9).</p>
+      </div>
+      <div class="why-divider"></div>
+      <div class="why-item">
+        <div class="why-num">SVM vs Hybrid</div>
+        <p>SVM is liberal — FP=10, FN=9. It raises 10 false alarms.
+        Hybrid maintains same sensitivity (FN=9) but reduces false alarms
+        by 2 (FP: 10→8) and raises specificity (0.857→0.886).</p>
+      </div>
+      <div class="why-divider"></div>
+      <div class="why-item">
+        <div class="why-num">Error Complementarity</div>
+        <p>RF errors are conservative (misses borderline positives) while
+        SVM errors are liberal (flags borderline negatives). Their error
+        patterns are opposite — meta-LR exploits this difference.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Sensitivity, Specificity &amp; AUC</h3>
+        <p>Model comparison at best threshold</p>
+      </div>
+      <div class="chart-body">
+        <canvas id="perfChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>False Negatives vs False Positives</h3>
+        <p>Clinical error cost comparison</p>
+      </div>
+      <div class="chart-body">
+        <canvas id="errChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Youden table -->
+  <div class="chart-card chart-card-wide">
+    <div class="chart-card-header">
+      <h3>Hybrid Model — Youden's Index Threshold Table</h3>
+      <p>Best threshold selected at maximum Youden's J with balanced Sensitivity/Specificity</p>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr><th>Threshold</th><th>TP</th><th>TN</th><th>FP</th><th>FN</th><th>Sensitivity</th><th>Specificity</th><th>Youden's J</th><th>Accuracy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0.35</td><td>116</td><td>57</td><td>13</td><td>9</td><td>0.9280</td><td>0.8143</td><td>0.7423</td><td>88.72%</td></tr>
+        <tr><td>0.40</td><td>116</td><td>60</td><td>10</td><td>9</td><td>0.9280</td><td>0.8571</td><td>0.7851</td><td>90.26%</td></tr>
+        <tr class="table-row-best"><td><strong>0.45 ★</strong></td><td>116</td><td>62</td><td>8</td><td>9</td><td class="text-green"><strong>0.9280</strong></td><td class="text-green"><strong>0.8857</strong></td><td class="text-green"><strong>0.8137</strong></td><td>91.28%</td></tr>
+        <tr><td>0.50</td><td>115</td><td>62</td><td>8</td><td>10</td><td>0.9200</td><td>0.8857</td><td>0.8057</td><td>90.77%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const co = { red: 'rgba(220,38,38,', blue: 'rgba(37,99,235,', amber: 'rgba(217,119,6,', green: 'rgba(22,163,74,', grid: '#f1f5f9', text: '#64748b', mono: "'JetBrains Mono', monospace" };
+
+new Chart(document.getElementById('perfChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RF (0.50)', 'SVM (0.45)', 'Hybrid (0.45)'],
+    datasets: [
+      { label:'Sensitivity', data:[0.904,0.928,0.928], backgroundColor:co.red+'0.75)',   borderRadius:5 },
+      { label:'Specificity', data:[0.957,0.857,0.886], backgroundColor:co.blue+'0.65)',  borderRadius:5 },
+      { label:'AUC-ROC',     data:[0.9506,0.9486,0.9509], backgroundColor:co.green+'0.65)', borderRadius:5 }
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins: { legend: { labels: { color:co.text, font:{ family:co.mono, size:10 } } } },
+    scales: {
+      x: { grid:{ color:co.grid }, ticks:{ color:co.text, font:{ family:co.mono, size:10 } } },
+      y: { grid:{ color:co.grid }, ticks:{ color:co.text, font:{ family:co.mono, size:10 } }, min:0.80, max:1.0 }
+    }
+  }
+});
+
+new Chart(document.getElementById('errChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RF (thresh=0.50)', 'SVM (thresh=0.45)', 'Hybrid (thresh=0.45)'],
+    datasets: [
+      { label:'FN — Missed Patients (↓ is better)', data:[12,9,9], backgroundColor:co.red+'0.75)',   borderRadius:5 },
+      { label:'FP — False Alarms',                  data:[3,10,8], backgroundColor:co.amber+'0.70)', borderRadius:5 }
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins: { legend: { labels: { color:co.text, font:{ family:co.mono, size:10 } } } },
+    scales: {
+      x: { grid:{ color:co.grid }, ticks:{ color:co.text, font:{ family:co.mono, size:10 } } },
+      y: { grid:{ color:co.grid }, ticks:{ color:co.text, font:{ family:co.mono, size:10 } } }
+    }
+  }
+});
+</script>
+{% endblock %}

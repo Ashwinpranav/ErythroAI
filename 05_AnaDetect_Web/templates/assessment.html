@@ -1,0 +1,673 @@
+{% extends "base.html" %}
+{% block title %}Risk Assessment{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="page-header-inner">
+      <div class="page-tag">Diagnostic Tool</div>
+      <h1 class="page-title">Anemia Risk Assessment</h1>
+      <p class="page-desc">
+        Enter the patient's CBC parameters below, or upload a CSV/Excel file for automatic form fill.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="container assessment-container">
+  <div class="assessment-layout">
+
+    <!-- ══════════════════════════════════════════════════ LEFT: FORM -->
+    <div class="form-panel">
+
+      <div class="input-tabs">
+        <button class="input-tab active" id="tabManual" onclick="switchTab('manual')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+          Manual Input
+        </button>
+        <button class="input-tab" id="tabUpload" onclick="switchTab('upload')">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+          File Upload
+        </button>
+      </div>
+
+      <div class="upload-section" id="uploadSection" style="display:none">
+        <div class="upload-drop" id="uploadDrop"
+             ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+          <div class="upload-icon">
+            <svg viewBox="0 0 48 48" fill="none">
+              <rect width="48" height="48" rx="12" fill="#dbeafe"/>
+              <path d="M24 14v14M18 20l6-6 6 6" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M14 34h20" stroke="#22a66a" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="upload-text"><strong>Drag &amp; drop</strong> your file here</p>
+          <p class="upload-sub">Supports CSV and Excel (.xlsx, .xls)</p>
+          <label class="btn btn-outline btn-sm" for="fileInput">Browse File</label>
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleFileSelect(this)">
+        </div>
+        <div class="upload-hint">
+          <strong>Required columns:</strong> GENDER, AGE, RBC, PCV, MCV, MCH, MCHC<br>
+        </div>
+        <div id="uploadStatus" class="upload-status" style="display:none"></div>
+      </div>
+
+      <form id="predictionForm" autocomplete="off">
+        <div class="form-section-label">Patient Demographics</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender" required>
+              <option value="" disabled selected>Select gender</option>
+              <option value="0">Female</option>
+              <option value="1">Male</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="age">Age <span class="unit">years</span></label>
+            <input type="number" id="age" name="age" placeholder="e.g. 35" min="1" max="120" step="1" required>
+          </div>
+        </div>
+
+        <div class="form-section-label">CBC Blood Parameters</div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rbc">RBC Count <span class="unit">×10⁶/µL</span></label>
+            <input type="number" id="rbc" name="rbc" placeholder="e.g. 4.10" step="0.01" min="1" max="8" required>
+            <span class="form-range">Normal: 3.8 – 5.5</span>
+          </div>
+          <div class="form-group">
+            <label for="pcv">PCV <span class="unit">%</span></label>
+            <input type="number" id="pcv" name="pcv" placeholder="e.g. 32.5" step="0.1" min="10" max="60" required>
+            <span class="form-range">Normal: 36 – 50</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mcv">MCV <span class="unit">fL</span></label>
+            <input type="number" id="mcv" name="mcv" placeholder="e.g. 80.0" step="0.1" min="50" max="130" required>
+            <span class="form-range">Normal: 80 – 100</span>
+          </div>
+          <div class="form-group">
+            <label for="mch">MCH <span class="unit">pg/cell</span></label>
+            <input type="number" id="mch" name="mch" placeholder="e.g. 27.5" step="0.1" min="15" max="45" required>
+            <span class="form-range">Normal: 27 – 33</span>
+          </div>
+        </div>
+
+        <div class="form-row form-row-single">
+          <div class="form-group">
+            <label for="mchc">MCHC <span class="unit">g/dL</span></label>
+            <input type="number" id="mchc" name="mchc" placeholder="e.g. 35.4" step="0.1" min="20" max="45" required>
+            <span class="form-range">Normal: 32 – 36</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="predictBtn">
+          <span class="btn-icon">⚡</span>
+          Run Hybrid Prediction
+        </button>
+      </form>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ RIGHT: RESULTS -->
+    <div class="results-panel" id="resultsPanel">
+
+      <div class="result-placeholder" id="resultPlaceholder">
+        <div class="placeholder-icon">
+          <svg viewBox="0 0 80 80" fill="none">
+            <circle cx="40" cy="40" r="36" fill="#f0f7ff" stroke="#dbeafe" stroke-width="2"/>
+            <circle cx="40" cy="40" r="20" fill="none" stroke="#bfdbfe" stroke-width="2.5" stroke-dasharray="5,4"/>
+            <circle cx="40" cy="40" r="7" fill="#bfdbfe"/>
+          </svg>
+        </div>
+        <h3>Awaiting Input</h3>
+        <p>Fill in the patient's CBC parameters and click<br><strong>Run Hybrid Prediction</strong> to see results here.</p>
+      </div>
+
+      <div id="resultContent" style="display:none">
+
+        <!-- ── 1. Main Verdict Card ── -->
+        <div class="verdict-card" id="verdictCard">
+          <div class="verdict-top">
+            <div class="verdict-label">Hybrid RF + SVM → LR · Threshold 0.45</div>
+            <div class="verdict-main" id="verdictMain">—</div>
+            <div class="verdict-prob-wrap">
+              <div class="verdict-prob-bar">
+                <div class="verdict-prob-fill" id="verdictProbFill"></div>
+              </div>
+              <div class="verdict-prob-label" id="verdictProbLabel">—</div>
+            </div>
+          </div>
+          <div class="verdict-pills">
+            <span class="verdict-pill" id="verdictRisk">—</span>
+            <span class="verdict-pill verdict-pill-ghost" id="verdictConf">—</span>
+          </div>
+          <div class="verdict-patient" id="verdictPatient"></div>
+        </div>
+
+        <!-- ── 2. Anemia Type Card (only when Anaemic) ── -->
+        <div class="atype-card" id="atypeCard" style="display:none">
+          <div class="atype-header">
+            <div class="atype-icon" id="atypeIcon">🔴</div>
+            <div>
+              <div class="atype-tag">MCV-Based Classification</div>
+              <div class="atype-name" id="atypeName">—</div>
+            </div>
+          </div>
+          <div class="atype-mcv-rule" id="atypeMcvRule">—</div>
+          <p class="atype-brief" id="atypeBrief">—</p>
+          <div class="atype-col-label">Possible Causes</div>
+          <ul class="atype-list" id="atypeCauses"></ul>
+        </div>
+
+        <!-- ── 3. Pipeline Breakdown ── -->
+        <div class="pipeline-section">
+          <div class="pipeline-heading">Model Pipeline Breakdown</div>
+          <div class="pipeline-cards">
+
+            <div class="pipeline-card" id="pipeRF">
+              <div class="pipeline-card-header">
+                <span class="pipeline-model-name">🌲 Random Forest</span>
+                <span class="pipeline-thresh">thresh = 0.50</span>
+              </div>
+              <div class="pipeline-prob-bar-wrap">
+                <div class="pipeline-prob-bar">
+                  <div class="pipeline-prob-fill" id="pipeRFBar" style="width:0%"></div>
+                </div>
+                <span class="pipeline-prob-val" id="pipeRFProb">—</span>
+              </div>
+              <div class="pipeline-card-footer">
+                <span class="pipeline-type">Base Model 1 · Tree Ensemble · No Scaling</span>
+                <span class="pipeline-badge" id="pipeRFBadge">—</span>
+              </div>
+            </div>
+
+            <div class="pipeline-card" id="pipeSVM">
+              <div class="pipeline-card-header">
+                <span class="pipeline-model-name">📐 SVM (RBF Kernel)</span>
+                <span class="pipeline-thresh">thresh = 0.45</span>
+              </div>
+              <div class="pipeline-prob-bar-wrap">
+                <div class="pipeline-prob-bar">
+                  <div class="pipeline-prob-fill pipeline-prob-fill-amber" id="pipeSVMBar" style="width:0%"></div>
+                </div>
+                <span class="pipeline-prob-val" id="pipeSVMProb">—</span>
+              </div>
+              <div class="pipeline-card-footer">
+                <span class="pipeline-type">Base Model 2 · Kernel SVM · StandardScaler</span>
+                <span class="pipeline-badge" id="pipeSVMBadge">—</span>
+              </div>
+            </div>
+
+            <div class="pipeline-card pipeline-card-featured" id="pipeHybrid">
+              <div class="pipeline-card-header">
+                <span class="pipeline-model-name">⚡ Hybrid RF + SVM → LR</span>
+                <span class="pipeline-thresh pipeline-thresh-featured">FINAL MODEL</span>
+              </div>
+              <div class="pipeline-prob-bar-wrap">
+                <div class="pipeline-prob-bar">
+                  <div class="pipeline-prob-fill pipeline-prob-fill-red" id="pipeHybridBar" style="width:0%"></div>
+                </div>
+                <span class="pipeline-prob-val" id="pipeHybridProb">—</span>
+              </div>
+              <div class="pipeline-card-footer">
+                <span class="pipeline-type">Meta-LR · Coef RF=3.7248 · SVM=2.6226</span>
+                <span class="pipeline-badge pipeline-badge-featured" id="pipeHybridBadge">—</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── 4. SHAP Chart + Simple Explanation ── -->
+        <div class="shap-section" id="shapSection" style="display:none">
+          <div class="shap-heading">
+            <span>🔬 What Drove This Prediction?</span>
+          </div>
+          <div class="shap-legend">
+            <span class="shap-legend-item shap-red">■ Pushed toward Anemic</span>
+            <span class="shap-legend-item shap-blue">■ Pushed toward Non-Anemic</span>
+          </div>
+          <div class="shap-chart-wrap">
+            <canvas id="shapChart" height="220"></canvas>
+          </div>
+          <!-- Explanation panel: all features ranked by SHAP influence -->
+          <div class="shap-simple-panel" id="shapSimplePanel">
+            <div class="shap-simple-title" id="shapSimpleTitle">How each CBC parameter influenced this prediction:</div>
+            <div class="shap-simple-rows" id="shapSimpleRows"></div>
+          </div>
+        </div>
+
+        <div class="shap-unavailable" id="shapUnavailable" style="display:none">
+          <span>ℹ️</span>
+          SHAP explainability is initialising — this can take 10–20 seconds on first run.
+          If this persists, install SHAP: <code>pip install shap</code> and restart.
+        </div>
+
+        <!-- ── 5. Personalised care plan ── -->
+        <div class="recs-section" id="recsSection" style="display:none">
+          <div class="recs-heading">
+            <span>Personalised Care Guidance</span>
+            <span class="recs-sub">Screening information only. This is not a medical diagnosis or prescription.</span>
+          </div>
+
+          <div class="care-grid">
+            <article class="care-card">
+              <h3>Next Solution</h3>
+              <ul class="care-list" id="careSolution"></ul>
+            </article>
+            <article class="care-card">
+              <h3>Food Recommendations</h3>
+              <ul class="care-list" id="careFoods"></ul>
+            </article>
+            <article class="care-card">
+              <h3>Medicine / Tablet Guidance</h3>
+              <ul class="care-list" id="careMedications"></ul>
+            </article>
+            <article class="care-card">
+              <h3>Healthy Habits</h3>
+              <ul class="care-list" id="careHabits"></ul>
+            </article>
+          </div>
+
+          <ul class="recs-list" id="recsList"></ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Normal reference ranges ───────────────────────────────────────────────
+const NORMAL_RANGES = {
+  Gender: null,
+  Age:    { low: 1,   high: 120, unit: 'years'   },
+  RBC:    { low: 3.8, high: 5.5, unit: '×10⁶/µL' },
+  PCV:    { low: 36,  high: 50,  unit: '%'        },
+  MCV:    { low: 80,  high: 100, unit: 'fL'       },
+  MCH:    { low: 27,  high: 33,  unit: 'pg'       },
+  MCHC:   { low: 32,  high: 36,  unit: 'g/dL'    },
+};
+
+// Plain-English names for each feature
+const FEATURE_PLAIN = {
+  Gender: 'Gender',
+  Age:    'Age',
+  RBC:    'Red Blood Cell Count (RBC)',
+  PCV:    'Packed Cell Volume (PCV)',
+  MCV:    'Mean Cell Volume (MCV)',
+  MCH:    'Mean Cell Hemoglobin (MCH)',
+  MCHC:   'Mean Cell Hemoglobin Concentration (MCHC)',
+};
+
+// Simple one-line impact descriptions
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(tab) {
+  const isUpload = tab === 'upload';
+  document.getElementById('tabManual').classList.toggle('active', !isUpload);
+  document.getElementById('tabUpload').classList.toggle('active',  isUpload);
+  document.getElementById('uploadSection').style.display = isUpload ? 'block' : 'none';
+}
+
+// ── File upload ───────────────────────────────────────────────────────────
+function handleDragOver(e) { e.preventDefault(); document.getElementById('uploadDrop').classList.add('dragging'); }
+function handleDragLeave() { document.getElementById('uploadDrop').classList.remove('dragging'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadDrop').classList.remove('dragging');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFileSelect(input) { if (input.files[0]) processFile(input.files[0]); }
+
+async function processFile(file) {
+  const status = document.getElementById('uploadStatus');
+  status.style.display = 'block';
+  status.className = 'upload-status upload-status-loading';
+  status.textContent = 'Parsing file…';
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const res  = await fetch('/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!data.success) { status.className='upload-status upload-status-error'; status.textContent='✗ '+data.error; return; }
+    const d = data.data;
+    if (d.gender !== undefined) document.getElementById('gender').value = d.gender;
+    if (d.age    !== undefined) document.getElementById('age').value    = d.age;
+    if (d.rbc    !== undefined) document.getElementById('rbc').value    = d.rbc;
+    if (d.pcv    !== undefined) document.getElementById('pcv').value    = d.pcv;
+    if (d.mcv    !== undefined) document.getElementById('mcv').value    = d.mcv;
+    if (d.mch    !== undefined) document.getElementById('mch').value    = d.mch;
+    if (d.mchc   !== undefined) document.getElementById('mchc').value   = d.mchc;
+    status.className='upload-status upload-status-ok';
+    status.textContent='✓ File parsed successfully. Form fields filled.';
+    switchTab('manual');
+  } catch(err) { status.className='upload-status upload-status-error'; status.textContent='✗ Upload failed: '+err.message; }
+}
+
+// ── Prediction ────────────────────────────────────────────────────────────
+let shapChartInstance = null;
+
+document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('predictBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="btn-spinner"></span> Analysing… (SHAP may take ~15s)';
+
+  const payload = {
+    gender: document.getElementById('gender').value,
+    age:    document.getElementById('age').value,
+    rbc:    document.getElementById('rbc').value,
+    pcv:    document.getElementById('pcv').value,
+    mcv:    document.getElementById('mcv').value,
+    mch:    document.getElementById('mch').value,
+    mchc:   document.getElementById('mchc').value
+  };
+
+  try {
+    const res  = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.success) { alert('Prediction error: ' + data.error); return; }
+    displayResults(data);
+  } catch (err) {
+    alert('Network error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span class="btn-icon">⚡</span> Run Hybrid Prediction';
+  }
+});
+
+// ── Display all results ───────────────────────────────────────────────────
+function displayResults(data) {
+  document.getElementById('resultPlaceholder').style.display = 'none';
+  document.getElementById('resultContent').style.display     = 'block';
+
+  const isAnaemic = data.prediction === 1;
+
+  // 1. Verdict card
+  const card = document.getElementById('verdictCard');
+  card.className = 'verdict-card ' + (isAnaemic ? 'verdict-anaemic' : 'verdict-normal');
+  const vm = document.getElementById('verdictMain');
+  vm.textContent = isAnaemic ? '⚠ ANEMIC' : '✓ NON-ANEMIC';
+  vm.className   = 'verdict-main ' + (isAnaemic ? 'text-red' : 'text-green');
+
+  const fill = document.getElementById('verdictProbFill');
+  fill.style.width      = data.hybrid_prob + '%';
+  fill.style.background = isAnaemic ? 'var(--red)' : 'var(--green)';
+  document.getElementById('verdictProbLabel').textContent =
+    'P(Anemic) = ' + data.hybrid_prob + '% · Confidence: ' +
+    (isAnaemic ? data.hybrid_prob : (100 - data.hybrid_prob).toFixed(1)) + '%';
+
+  const riskColors = { danger:'pill-red', warning:'pill-amber', info:'pill-blue', success:'pill-green' };
+  const riskPill   = document.getElementById('verdictRisk');
+  riskPill.textContent = data.risk_level;
+  riskPill.className   = 'verdict-pill ' + (riskColors[data.risk_color] || 'pill-blue');
+  document.getElementById('verdictConf').textContent = 'AUC 0.9509 · Thresh ' + data.threshold;
+
+  const genderStr = data.feature_values[0] === 0 ? 'Female' : 'Male';
+  document.getElementById('verdictPatient').innerHTML =
+    `<span><b>Patient:</b> ${genderStr}, Age ${data.feature_values[1]}</span>
+     <span><b>RBC:</b> ${data.feature_values[2]} &nbsp; <b>PCV:</b> ${data.feature_values[3]}% &nbsp;
+           <b>MCV:</b> ${data.feature_values[4]} fL &nbsp; <b>MCH:</b> ${data.feature_values[5]} pg &nbsp;
+           <b>MCHC:</b> ${data.feature_values[6]} g/dL</span>`;
+
+  // 2. Anemia type card
+  renderAnemiaType(data);
+
+  // 3. Pipeline breakdown
+  setPipelineCard('pipeRFBar',     'pipeRFProb',     'pipeRFBadge',     data.rf_prob,     data.rf_label,     false);
+  setPipelineCard('pipeSVMBar',    'pipeSVMProb',    'pipeSVMBadge',    data.svm_prob,    data.svm_label,    false);
+  setPipelineCard('pipeHybridBar', 'pipeHybridProb', 'pipeHybridBadge', data.hybrid_prob, data.label,        true);
+
+  // 4. SHAP
+  if (data.shap_values && data.shap_values.length > 0) {
+    renderShapChart(data);
+    renderShapSimple(data);
+    document.getElementById('shapSection').style.display     = 'block';
+    document.getElementById('shapUnavailable').style.display = 'none';
+  } else {
+    document.getElementById('shapSection').style.display     = 'none';
+    document.getElementById('shapUnavailable').style.display = 'block';
+  }
+
+  // 5. Recommendations
+  renderRecommendations(data);
+
+  document.getElementById('resultsPanel').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ── Anemia type card (simplified) ───────────────────────────────────────
+function renderAnemiaType(data) {
+  const card = document.getElementById('atypeCard');
+  if (!data.anemia_type_name || !data.anemia_type_info) {
+    card.style.display = 'none'; return;
+  }
+  card.style.display = 'block';
+  const info    = data.anemia_type_info;
+  const typeKey = data.anemia_type_key;
+  card.className = 'atype-card atype-' + typeKey;
+
+  document.getElementById('atypeIcon').textContent  = info.icon;
+  document.getElementById('atypeName').textContent  = data.anemia_type_name;
+
+  const ruleMap = {
+    microcytic: 'MCV < 80 fL  →  Microcytic Anemia',
+    normocytic: 'MCV 80 – 100 fL  →  Normocytic Anemia',
+    macrocytic: 'MCV > 100 fL  →  Macrocytic Anemia'
+  };
+  document.getElementById('atypeMcvRule').textContent = ruleMap[typeKey] + `  (patient MCV = ${data.feature_values[4]} fL)`;
+  document.getElementById('atypeBrief').textContent   = info.brief;
+
+  const causesUl = document.getElementById('atypeCauses');
+  causesUl.innerHTML = info.causes.map(c => `<li>${c}</li>`).join('');
+}
+
+// ── Pipeline card helper ──────────────────────────────────────────────────
+function setPipelineCard(barId, probId, badgeId, prob, label, isFeatured) {
+  const isAnaemic = label === 'Anemic';
+  document.getElementById(barId).style.width  = prob + '%';
+  document.getElementById(probId).textContent = 'P(anaemic) = ' + prob + '%';
+  const badge = document.getElementById(badgeId);
+  badge.textContent = label;
+  badge.className   = 'pipeline-badge' + (isFeatured ? ' pipeline-badge-featured' : '') +
+                      (isAnaemic ? ' badge-anaemic' : ' badge-normal');
+}
+
+// ── SHAP Bar Chart ────────────────────────────────────────────────────────
+function renderShapChart(data) {
+  const ctx = document.getElementById('shapChart').getContext('2d');
+  if (shapChartInstance) shapChartInstance.destroy();
+
+  const names = data.feature_names;
+  const vals  = data.shap_values;
+  const fvals = data.feature_values;
+
+  const indices = Array.from({length: names.length}, (_, i) => i)
+    .sort((a, b) => Math.abs(vals[a]) - Math.abs(vals[b]));
+
+  const sortedLabels = indices.map(i => `${names[i]}  [${fvals[i].toFixed(2)}]`);
+  const sortedVals   = indices.map(i => vals[i]);
+  const bgColors     = sortedVals.map(v => v > 0 ? 'rgba(220,38,38,0.78)' : 'rgba(37,99,235,0.72)');
+
+  shapChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sortedLabels,
+      datasets: [{ label:'SHAP Value', data:sortedVals, backgroundColor:bgColors, borderRadius:5, borderWidth:0 }]
+    },
+    options: {
+      indexAxis: 'y', responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const v = ctx.raw;
+              return `  SHAP: ${v>0?'+':''}${v.toFixed(4)}  →  ${v>0?'Pushes toward Anemic':'Pushes toward Non-Anemic'}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color:'#f0f4f8' },
+          ticks: { color:'#64748b', font:{ family:"'JetBrains Mono',monospace", size:10 } },
+          title: { display:true, text:'← Non-Anemic         Anemic →', color:'#64748b', font:{size:10} }
+        },
+        y: {
+          grid:{ display:false },
+          ticks:{ color:'#1e293b', font:{ family:"'JetBrains Mono',monospace", size:10 } }
+        }
+      }
+    }
+  });
+}
+
+// ── Rich clinical explanations — no value/status repetition (already in header) ──
+function getClinicalExplanation(feat, fv, sv) {
+  const range  = NORMAL_RANGES[feat];
+  const isLow  = range && fv < range.low;
+  const isHigh = range && fv > range.high;
+
+  const explanations = {
+    PCV: {
+      low:    `The patient's PCV is below normal, meaning a smaller fraction of the blood is made up of red blood cells than needed. This directly reduces the blood's ability to carry oxygen to the body's organs and tissues. Low PCV is one of the clearest indicators of anemia and is the primary driver of this finding. Iron-deficiency, blood loss, or chronic disease are the most common underlying causes.`,
+      normal: `The patient's PCV is within the normal range, so the proportion of red blood cells in the blood is adequate. Despite this, anemia is still indicated — likely because the red cells present are not carrying enough haemoglobin, as suggested by reduced MCH or MCHC values. This pattern is typical of early or borderline anemia where cell quality is impaired before cell quantity falls.`,
+      high:   `The patient's PCV is above normal, indicating a higher proportion of red blood cells than usual — not a typical anemia finding. Other CBC indices carry more weight in this assessment.`
+    },
+    RBC: {
+      low:    `The patient's red blood cell count is below normal, meaning fewer oxygen-carrying cells are available in circulation. This reduces oxygen delivery to all tissues and is a direct sign of anemia. When seen alongside a low PCV, it confirms a true reduction in red cell mass rather than just a dilution effect. Common causes include iron deficiency, blood loss, or impaired red cell production.`,
+      normal: `The patient's red blood cell count is within the normal range — the number of red cells in circulation is adequate. However, anemia can still occur when the cells present are not functioning properly, particularly when they carry insufficient haemoglobin. This qualitative defect is reflected in low MCH or MCHC values, and is commonly seen in early iron deficiency.`,
+      high:   `The patient's RBC count is above normal. This is not consistent with anemia on its own and may reflect dehydration or a reactive process. Other CBC parameters contribute more significantly to this finding.`
+    },
+    MCH: {
+      low:    `The patient's MCH is below normal, meaning each red blood cell is carrying less haemoglobin than it should. This is called hypochromia and is a hallmark of iron-deficiency anemia, where insufficient iron limits haemoglobin production. Each cell is therefore less effective at transporting oxygen, even if cell numbers appear adequate. A low MCH alongside a low MCHC strongly points to a nutritional or iron-related cause.`,
+      normal: `The patient's MCH is within normal limits, so haemoglobin content per red blood cell is adequate. Hypochromic anemia is unlikely here. The anemia finding is more likely due to a reduction in the total number or volume of red cells, as reflected in PCV and RBC values.`,
+      high:   `The patient's MCH is above normal, meaning each red blood cell contains more haemoglobin than usual. This is associated with macrocytosis, where cells are abnormally large — most commonly due to Vitamin B12 or folate deficiency.`
+    },
+    MCHC: {
+      low:    `The patient's MCHC is below normal, meaning haemoglobin is less concentrated within the red blood cells — a finding called hypochromia. These pale, under-saturated cells carry oxygen less efficiently than normal cells. When MCHC is low alongside a low MCH, it is a strong indicator of iron-deficiency or sideroblastic anemia where haemoglobin synthesis is impaired.`,
+      normal: `The patient's MCHC is within normal limits, indicating adequate haemoglobin concentration within red blood cells. Hypochromic anemia is not the primary cause here. The overall anemia finding is more likely driven by reduced red cell numbers or volume, as seen in PCV and RBC values.`,
+      high:   `The patient's MCHC is above normal, which is uncommon and may suggest a haemolytic condition such as hereditary spherocytosis. This finding should be interpreted alongside a peripheral blood film and other clinical information.`
+    },
+    MCV: {
+      low:    `The patient's MCV is below normal, indicating microcytosis — the red blood cells are smaller than normal. Smaller cells carry less haemoglobin and are less effective at oxygen transport. This is the CBC basis for the Microcytic Anemia classification shown above. Iron deficiency is the most common cause; thalassemia trait is an important differential, particularly in patients of South Asian or Mediterranean origin.`,
+      normal: `The patient's MCV is within the normal range, meaning the red blood cells are normal in size. This is the CBC basis for the Normocytic Anemia classification shown above. The problem here is not cell size but rather cell number or haemoglobin content. Common causes include anemia of chronic disease, acute blood loss, early nutritional deficiency, or impaired production by the bone marrow.`,
+      high:   `The patient's MCV is above normal, indicating macrocytosis — abnormally large red blood cells. This is the CBC basis for the Macrocytic Anemia classification shown above. Large cells are typically produced when Vitamin B12 or folate is deficient, as both are needed for normal cell division. Investigation of B12 and folate levels is recommended.`
+    },
+    Gender: {
+      female: `The patient is female, which is a known risk factor for iron-deficiency anemia, particularly in those of reproductive age. Regular menstrual blood loss depletes iron stores over time, especially when dietary iron intake is insufficient. This is relevant when investigating the underlying cause and considering whether iron supplementation is appropriate.`,
+      male:   `The patient is male. Anemia in male patients does not have a routine physiological explanation, so the underlying cause should be actively investigated. Common causes include occult gastrointestinal blood loss, anemia of chronic disease, or nutritional deficiency from an inadequate diet.`
+    },
+    Age: {
+      any: `The patient's age is relevant to the probable cause of anemia. In younger patients, nutritional deficiency — particularly iron, Vitamin B12, or folate — is most common. In older patients, additional considerations include anemia of chronic disease, malabsorption, occult gastrointestinal bleeding, and medication side effects. Age helps guide the most appropriate investigative pathway.`
+    }
+  };
+
+  if (feat === 'Gender') return fv === 0 ? explanations.Gender.female : explanations.Gender.male;
+  if (feat === 'Age')    return explanations.Age.any;
+
+  const pool = explanations[feat];
+  if (!pool) return '';
+  return isLow ? pool.low : (isHigh ? pool.high : pool.normal);
+}
+
+// ── SHAP Panel — shows ALL 7 features for both Anemic and Non-Anemic ────────
+function renderShapSimple(data) {
+  const names = data.feature_names;
+  const vals  = data.shap_values;
+  const fvals = data.feature_values;
+  const isAn  = data.prediction === 1;
+
+  const titleEl = document.getElementById('shapSimpleTitle');
+  const rowsEl  = document.getElementById('shapSimpleRows');
+  rowsEl.innerHTML = '';
+
+  // Include ALL features, sorted by absolute SHAP value (strongest influence first)
+  const allFeatures = names.map((feat, i) => ({
+    feat, sv: vals[i], fv: fvals[i]
+  }));
+  allFeatures.sort((a, b) => Math.abs(b.sv) - Math.abs(a.sv));
+
+  // Set title based on prediction
+  titleEl.textContent = isAn
+    ? 'How each CBC parameter influenced the Anemic prediction:'
+    : 'How each CBC parameter influenced the Non-Anemic prediction:';
+
+  allFeatures.forEach(({ feat, sv, fv }, rank) => {
+    const plain   = FEATURE_PLAIN[feat] || feat;
+    const explain = getClinicalExplanation(feat, fv, sv);
+    if (!explain) return;
+
+    const range = NORMAL_RANGES[feat];
+    let statusBadge = '';
+    if (range && feat !== 'Gender' && feat !== 'Age') {
+      if (fv < range.low)       statusBadge = `<span class="ss-badge ss-badge-low">↓ Below Normal</span>`;
+      else if (fv > range.high) statusBadge = `<span class="ss-badge ss-badge-high">↑ Above Normal</span>`;
+      else                      statusBadge = `<span class="ss-badge ss-badge-ok">✓ Normal Range</span>`;
+    }
+
+    // Red rank badge if pushing toward anemia, blue if pushing toward non-anemia
+    const rankClass = sv > 0 ? 'ss-rank ss-rank-anemic' : 'ss-rank ss-rank-normal';
+
+    // Direction label
+    const dirLabel = sv > 0
+      ? `<span class="ss-dir ss-dir-anemic">↑ Toward Anemic</span>`
+      : `<span class="ss-dir ss-dir-normal">↓ Toward Non-Anemic</span>`;
+
+    const row = document.createElement('div');
+    row.className = 'shap-simple-row';
+    row.innerHTML = `
+      <div class="ss-row-top">
+        <span class="${rankClass}">#${rank + 1}</span>
+        <span class="ss-feat">${plain}</span>
+        <span class="ss-val">${feat === 'Gender' ? (fv === 0 ? 'Female' : 'Male') : fv.toFixed(2)}</span>
+        ${statusBadge}
+        ${dirLabel}
+      </div>
+      <p class="ss-impact">${explain}</p>`;
+    rowsEl.appendChild(row);
+  });
+}
+
+// ── Recommendations ───────────────────────────────────────────────────────
+function renderRecommendations(data) {
+  const section = document.getElementById('recsSection');
+  const list    = document.getElementById('recsList');
+
+  if (!data.care_plan) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  const fillList = (id, items) => {
+    const element = document.getElementById(id);
+    element.innerHTML = (items || [])
+      .map(item => `<li>${item}</li>`)
+      .join('');
+  };
+
+  fillList('careSolution', data.care_plan.solution);
+  fillList('careFoods', data.care_plan.foods);
+  fillList('careMedications', data.care_plan.medications);
+  fillList('careHabits', data.care_plan.habits);
+
+  list.innerHTML = (data.recommendations || [])
+    .map(rec => `<li class="rec-item"><span class="rec-bullet">✦</span><span>${rec}</span></li>`)
+    .join('');
+}
+</script>
+{% endblock %}

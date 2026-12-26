@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Data Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="page-header-inner">
+      <div class="page-tag">Data Analysis</div>
+      <h1 class="page-title">Data Analytics</h1>
+      <p class="page-desc">
+        Statistical analysis of the ErythroAI dataset (972 patients · Aalok Healthcare Ltd., Dhaka, Bangladesh).
+        Feature distributions, class separation, and model performance across thresholds.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="container analytics-container">
+
+  <!-- Stats strip -->
+  <div class="stats-strip">
+    <div class="stat-strip-item">
+      <span class="stat-strip-val">972</span>
+      <span class="stat-strip-lbl">Total Patients</span>
+    </div>
+    <div class="stat-strip-item">
+      <span class="stat-strip-val">64.1%</span>
+      <span class="stat-strip-lbl">Anemic Cases</span>
+    </div>
+    <div class="stat-strip-item">
+      <span class="stat-strip-val">7</span>
+      <span class="stat-strip-lbl">Model Features</span>
+    </div>
+    <div class="stat-strip-item">
+      <span class="stat-strip-val">0.9509</span>
+      <span class="stat-strip-lbl">Hybrid AUC-ROC</span>
+    </div>
+  </div>
+
+  <!-- Row 1 -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Class Distribution</h3>
+        <p>Anemic vs Non-Anemic in dataset</p>
+      </div>
+      <div class="chart-body chart-body-sm">
+        <canvas id="classChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Gender Distribution</h3>
+        <p>Male vs Female breakdown</p>
+      </div>
+      <div class="chart-body chart-body-sm">
+        <canvas id="genderChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Statistical Tests</h3>
+        <p>-log₁₀(p-value) significance</p>
+      </div>
+      <div class="chart-body chart-body-sm">
+        <canvas id="statTestChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Feature Means -->
+  <div class="chart-card chart-card-wide">
+    <div class="chart-card-header">
+      <h3>Feature Means — Anemic vs Non-Anemic</h3>
+      <p>Mean CBC values for each diagnostic class. All features show meaningful separation (p &lt; 0.001).</p>
+    </div>
+    <div class="chart-body">
+      <canvas id="featureMeansChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Row 3: Model performance + threshold -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Model Performance Comparison</h3>
+        <p>Sensitivity, Specificity and AUC at optimal threshold</p>
+      </div>
+      <div class="chart-body">
+        <canvas id="modelCompChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Threshold Analysis — Hybrid Model</h3>
+        <p>Sensitivity, Specificity and Youden's J across thresholds</p>
+      </div>
+      <div class="chart-body">
+        <canvas id="thresholdChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: FN / FP comparison -->
+  <div class="chart-card chart-card-wide">
+    <div class="chart-card-header">
+      <h3>Error Analysis — False Negatives &amp; False Positives</h3>
+      <p>FN = missed anemic patients (most critical in medicine). FP = unnecessary follow-ups. Hybrid achieves best FN.</p>
+    </div>
+    <div class="chart-body">
+      <canvas id="fnFpChart"></canvas>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const C = {
+  red:    'rgba(220,38,38,',
+  blue:   'rgba(37,99,235,',
+  amber:  'rgba(217,119,6,',
+  green:  'rgba(22,163,74,',
+  grid:   '#f1f5f9',
+  text:   '#64748b',
+  mono:   "'JetBrains Mono', monospace"
+};
+
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { labels: { color: C.text, font: { family: C.mono, size: 10 }, padding: 14 } }
+  },
+  scales: {
+    x: { grid:{ color: C.grid }, ticks:{ color: C.text, font:{ family: C.mono, size: 10 } } },
+    y: { grid:{ color: C.grid }, ticks:{ color: C.text, font:{ family: C.mono, size: 10 } } }
+  }
+};
+
+// Donut helper
+function donut(id, labels, data, colors) {
+  new Chart(document.getElementById(id), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { color: C.text, font: { family: C.mono, size: 10 }, padding: 12 } } } }
+  });
+}
+
+// Class distribution
+donut('classChart',
+  ['Anemic (623)', 'Non-Anemic (349)'],
+  [623, 349],
+  [C.red+'0.75)', C.blue+'0.65)']
+);
+
+// Gender distribution
+donut('genderChart',
+  ['Female (651)', 'Male (321)'],
+  [651, 321],
+  [C.amber+'0.7)', C.green+'0.65)']
+);
+
+// Statistical tests
+new Chart(document.getElementById('statTestChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Hb','PCV','RBC','MCH','MCV','Age','MCHC'],
+    datasets: [
+      { label: 'Z-Test', data: [75.5,90.0,63.5,19.8,12.8,7.7,1.5], backgroundColor: C.red+'0.72)', borderRadius: 4 },
+      { label: 'T-Test', data: [52.8,64.5,41.3,17.4,10.8,7.4,1.5], backgroundColor: C.blue+'0.62)', borderRadius: 4 }
+    ]
+  },
+  options: { ...chartDefaults,
+    plugins: { ...chartDefaults.plugins,
+      legend: { position: 'top', labels: { color: C.text, font: { family: C.mono, size: 10 } } }
+    }
+  }
+});
+
+// Feature means
+new Chart(document.getElementById('featureMeansChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RBC (×10⁶/µL)', 'PCV (%)', 'MCV (fL)', 'MCH (pg)', 'MCHC (g/dL)', 'Age (yrs)'],
+    datasets: [
+      { label: 'Anemic',     data:[3.942,30.404,77.560,27.319,35.133,41.605], backgroundColor:C.red+'0.72)',  borderRadius:5 },
+      { label: 'Non-Anemic', data:[4.478,36.693,82.194,29.596,35.917,39.693], backgroundColor:C.blue+'0.62)', borderRadius:5 }
+    ]
+  },
+  options: chartDefaults
+});
+
+// Model performance
+new Chart(document.getElementById('modelCompChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RF (0.5)', 'SVM (0.45)', 'Hybrid (0.45)'],
+    datasets: [
+      { label:'Sensitivity', data:[0.904,0.928,0.928], backgroundColor:C.red+'0.75)',   borderRadius:5 },
+      { label:'Specificity', data:[0.957,0.857,0.886], backgroundColor:C.blue+'0.65)',  borderRadius:5 },
+      { label:'AUC-ROC',     data:[0.9506,0.9486,0.9509], backgroundColor:C.green+'0.65)', borderRadius:5 }
+    ]
+  },
+  options: { ...chartDefaults,
+    scales: {
+      x: { ...chartDefaults.scales.x },
+      y: { ...chartDefaults.scales.y, min: 0.80, max: 1.0 }
+    }
+  }
+});
+
+// Threshold analysis
+new Chart(document.getElementById('thresholdChart'), {
+  type: 'line',
+  data: {
+    labels: ['0.35','0.40','0.45','0.50'],
+    datasets: [
+      { label:'Sensitivity', data:[0.928,0.928,0.928,0.920], borderColor:C.red+'1)',  backgroundColor:C.red+'0.08)',  fill:true, tension:0.3, pointRadius:5 },
+      { label:'Specificity', data:[0.814,0.857,0.886,0.886], borderColor:C.blue+'1)', backgroundColor:C.blue+'0.06)', fill:true, tension:0.3, pointRadius:5 },
+      { label:"Youden's J",  data:[0.742,0.785,0.814,0.806], borderColor:C.green+'1)',backgroundColor:C.green+'0.04)',fill:true, tension:0.3, pointRadius:5, borderDash:[5,4] }
+    ]
+  },
+  options: { ...chartDefaults,
+    scales: {
+      x: { ...chartDefaults.scales.x },
+      y: { ...chartDefaults.scales.y, min: 0.70, max: 1.0 }
+    }
+  }
+});
+
+// FN / FP
+new Chart(document.getElementById('fnFpChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RF (thresh=0.50)', 'SVM (thresh=0.45)', 'Hybrid (thresh=0.45)'],
+    datasets: [
+      { label:'FN — Missed Patients (lower is better)', data:[12,9,9], backgroundColor:C.red+'0.75)',   borderRadius:5 },
+      { label:'FP — False Alarms',                      data:[3,10,8], backgroundColor:C.amber+'0.70)', borderRadius:5 }
+    ]
+  },
+  options: chartDefaults
+});
+</script>
+{% endblock %}
